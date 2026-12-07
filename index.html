@@ -835,7 +835,7 @@
     <header class="card header-card">
       <h1 class="header-title">Kreditindex és átlag kalkulátor</h1>
       <div class="header-actions">
-        <input type="file" id="neptunFileInput" accept=".xlsx,.xls,.csv,.json" class="hidden" />
+        <input type="file" id="neptunFileInput" accept=".xlsx,.xls,.csv,.json" multiple class="hidden" />
         <button type="button" id="exportBtn" class="btn-export" title="Összes félév mentése fájlba">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1647,115 +1647,138 @@
       document.getElementById('emptyImportBtn').onclick = triggerImport;
 
       fileInput.onchange = async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
+        const files = e.target.files ? Array.from(e.target.files) : [];
+        if (files.length === 0) return;
 
-        try {
-          // Mentett JSON biztonsági mentés visszaállítása
-          if (file.name.toLowerCase().endsWith('.json')) {
-            const rawText = await file.text();
-            const parsed = JSON.parse(rawText);
+        let importedSemestersCount = 0;
+        let importedSubjectsTotal = 0;
+        let ungradedTotal = 0;
+        let failedFiles = [];
 
-            if (!parsed || !Array.isArray(parsed.tabs)) {
-              showToast('Érvénytelen mentési fájl formátum.', true);
-              return;
-            }
+        for (let fileIdx = 0; fileIdx < files.length; fileIdx++) {
+          const file = files[fileIdx];
+          try {
+            // Mentett JSON biztonsági mentés visszaállítása
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const rawText = await file.text();
+              const parsed = JSON.parse(rawText);
 
-            const validTabs = parsed.tabs
-              .filter((t) => t && typeof t.name === 'string' && Array.isArray(t.subjects))
-              .map((t, idx) => ({
-                id: t.id || ('tab-restored-' + Date.now() + '-' + idx),
-                name: t.name.trim() || `${idx + 1}. félév`,
-                subjects: t.subjects
-                  .filter((s) => s && typeof s.name === 'string')
-                  .map((s, sIdx) => ({
-                    id: s.id || ('subj-restored-' + Date.now() + '-' + idx + '-' + sIdx),
-                    name: s.name.trim(),
-                    credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
-                    grade: Math.max(1, Math.min(5, Number(s.grade) || 1))
-                  }))
-              }));
+              if (!parsed || !Array.isArray(parsed.tabs)) {
+                failedFiles.push(file.name);
+                continue;
+              }
 
-            if (validTabs.length === 0) {
-              showToast('A mentési fájl nem tartalmazott érvényes féléveket.', true);
-              return;
-            }
+              const validTabs = parsed.tabs
+                .filter((t) => t && typeof t.name === 'string' && Array.isArray(t.subjects))
+                .map((t, idx) => ({
+                  id: t.id || ('tab-restored-' + Date.now() + '-' + fileIdx + '-' + idx),
+                  name: t.name.trim() || `${idx + 1}. félév`,
+                  subjects: t.subjects
+                    .filter((s) => s && typeof s.name === 'string')
+                    .map((s, sIdx) => ({
+                      id: s.id || ('subj-restored-' + Date.now() + '-' + fileIdx + '-' + idx + '-' + sIdx),
+                      name: s.name.trim(),
+                      credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
+                      grade: Math.max(1, Math.min(5, Number(s.grade) || 1))
+                    }))
+                }));
 
-            if (state.tabs.length > 0) {
-              const overwrite = await openModal({
-                title: 'Mentés betöltése',
-                desc: `A fájl ${validTabs.length} félévet tartalmaz. Felülírjuk a jelenleg rögzített féléveket, vagy hozzáfűzzük őket?`,
-                withInput: false,
-                confirmLabel: 'Felülírás',
-                isDanger: true
-              });
+              if (validTabs.length === 0) {
+                failedFiles.push(file.name);
+                continue;
+              }
 
-              if (overwrite) {
+              if (state.tabs.length > 0) {
+                const overwrite = await openModal({
+                  title: 'Mentés betöltése',
+                  desc: `A(z) „${file.name}” fájl ${validTabs.length} félévet tartalmaz. Felülírjuk a jelenleg rögzített féléveket, vagy hozzáfűzzük őket?`,
+                  withInput: false,
+                  confirmLabel: 'Felülírás',
+                  isDanger: true
+                });
+
+                if (overwrite) {
+                  state.tabs = validTabs;
+                  state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
+                    ? parsed.activeTabId
+                    : validTabs[0].id;
+                } else {
+                  const appended = validTabs.map((t, i) => ({
+                    ...t,
+                    id: 'tab-imp-' + Date.now() + '-' + fileIdx + '-' + i
+                  }));
+                  state.tabs.push(...appended);
+                  state.activeTabId = appended[appended.length - 1].id;
+                }
+              } else {
                 state.tabs = validTabs;
                 state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
                   ? parsed.activeTabId
                   : validTabs[0].id;
-              } else {
-                // Mégse esetén hozzáfűzzük új azonosítókkal, hogy ne vesszen el semmi
-                const appended = validTabs.map((t, i) => ({
-                  ...t,
-                  id: 'tab-imp-' + Date.now() + '-' + i
-                }));
-                state.tabs.push(...appended);
-                state.activeTabId = appended[0].id;
               }
-            } else {
-              state.tabs = validTabs;
-              state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
-                ? parsed.activeTabId
-                : validTabs[0].id;
+
+              importedSemestersCount += validTabs.length;
+              continue;
             }
 
-            render();
-            showToast(`${validTabs.length} félév sikeresen visszaállítva a(z) „${file.name}” fájlból!`, false);
-            return;
-          }
+            const buffer = await file.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            let rows = [];
 
-          const buffer = await file.arrayBuffer();
-          const bytes = new Uint8Array(buffer);
-          let rows = [];
-
-          // ZIP fejléc ellenőrzése (PK\x03\x04 -> valódi .xlsx fájl)
-          if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
-            rows = await parseXlsxNative(bytes);
-          } else {
-            // Szöveges .csv vagy HTML-alapú régi Neptun .xls
-            const text = decodeTextBuffer(bytes);
-            if (text.toLowerCase().includes('<table')) {
-              rows = parseHtmlTable(text);
+            // ZIP fejléc ellenőrzése (PK\x03\x04 -> valódi .xlsx fájl)
+            if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+              rows = await parseXlsxNative(bytes);
             } else {
-              rows = parseCsvText(text);
+              // Szöveges .csv vagy HTML-alapú régi Neptun .xls
+              const text = decodeTextBuffer(bytes);
+              if (text.toLowerCase().includes('<table')) {
+                rows = parseHtmlTable(text);
+              } else {
+                rows = parseCsvText(text);
+              }
             }
+
+            const { subjects, ungradedCount } = extractNeptunSubjects(rows);
+            if (subjects.length === 0) {
+              failedFiles.push(file.name);
+              continue;
+            }
+
+            // Fájlkiterjesztés (.xlsx, .xls, .csv) eltávolítása a félév nevéből
+            const cleanTabName = file.name.replace(/\.(xlsx|xls|csv)$/i, '').trim() || file.name;
+
+            const newTab = {
+              id: 'tab-imp-' + Date.now() + '-' + fileIdx + '-' + Math.random().toString(36).slice(2, 5),
+              name: cleanTabName,
+              subjects
+            };
+            state.tabs.push(newTab);
+            state.activeTabId = newTab.id;
+
+            importedSemestersCount++;
+            importedSubjectsTotal += subjects.length;
+            ungradedTotal += ungradedCount;
+          } catch (err) {
+            console.error(err);
+            failedFiles.push(file.name);
           }
+        }
 
-          const { subjects, ungradedCount } = extractNeptunSubjects(rows);
-          if (subjects.length === 0) {
-            showToast('Nem található beolvasható tantárgy a fájlban. Ellenőrizd, hogy Neptun „Felvett tárgyak” táblázatot választottál-e ki!', true);
-            return;
+        render();
+
+        if (importedSemestersCount > 0) {
+          let msg = files.length === 1
+            ? `${importedSubjectsTotal > 0 ? importedSubjectsTotal + ' tárgy sikeresen importálva' : importedSemestersCount + ' félév visszaállítva'}!`
+            : `${importedSemestersCount} félév (${importedSubjectsTotal} tárgy) sikeresen importálva egyszerre!`;
+          if (ungradedTotal > 0) {
+            msg += ` (${ungradedTotal} még jegy nélküli tárgy alapértelmezetten 5-ös eredményt kapott a szimulációhoz.)`;
           }
-
-          const newTab = {
-            id: 'tab-imp-' + Date.now(),
-            name: file.name,
-            subjects
-          };
-          state.tabs.push(newTab);
-          state.activeTabId = newTab.id;
-          render();
-
-          let msg = `${subjects.length} tárgy sikeresen importálva a(z) „${file.name}” fülre!`;
-          if (ungradedCount > 0) {
-            msg += ` (${ungradedCount} még jegy nélküli tárgy alapértelmezetten 5-ös eredményt kapott a szimulációhoz.)`;
+          if (failedFiles.length > 0) {
+            msg += ` Nem sikerült beolvasni: ${failedFiles.join(', ')}.`;
           }
           showToast(msg, false);
-        } catch (err) {
-          console.error(err);
-          showToast('Hiba történt a fájl beolvasásakor. Próbáld meg újra exportálni a Neptunból .xlsx vagy .csv formátumban.', true);
+        } else {
+          showToast('Nem található beolvasható tantárgy a kiválasztott fájl(ok)ban. Ellenőrizd, hogy Neptun „Felvett tárgyak” táblázatot választottál-e ki!', true);
         }
       };
 
