@@ -290,6 +290,42 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Fejléc import súgó buborék lefelé nyílva, hogy ne vágja le a képernyő teteje */
+    .info-tooltip-box.tooltip-bottom {
+      bottom: auto;
+      top: calc(100% + 9px);
+      left: auto;
+      right: 0;
+      transform: translateY(-4px);
+      width: 290px;
+    }
+
+    .info-tooltip-box.tooltip-bottom::after {
+      top: auto;
+      bottom: 100%;
+      left: auto;
+      right: 8px;
+      transform: none;
+      border-color: transparent transparent #1f2937 transparent;
+    }
+
+    .info-tooltip-wrap:hover .info-tooltip-box.tooltip-bottom,
+    .info-tooltip-wrap:focus .info-tooltip-box.tooltip-bottom {
+      transform: translateY(0);
+    }
+
+    .import-btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .import-info-icon {
+      width: 22px;
+      height: 22px;
+      font-size: 12.5px;
+    }
+
     .metric-value {
       font-size: 16px;
       font-weight: 600;
@@ -891,13 +927,22 @@
           </svg>
           <span>Exportálás</span>
         </button>
-        <button type="button" id="importBtn" class="btn-import" title="Neptun táblázat (.xlsx/.csv) vagy mentett (.json) fájl betöltése">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-          </svg>
-          <span>Importálás</span>
-        </button>
+        <div class="import-btn-group">
+          <button type="button" id="importBtn" class="btn-import" title="Neptun táblázat (.xlsx/.csv) vagy mentett (.json) fájl betöltése">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span>Importálás</span>
+          </button>
+          <span class="info-tooltip-wrap" tabindex="0" aria-label="Neptun exportálási súgó">
+            <span class="info-icon import-info-icon">i</span>
+            <span class="info-tooltip-box tooltip-bottom">
+              <strong>Honnan töltheted le a fájlt?</strong>
+              Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél részletek &gt; 3 pont &gt; Export
+            </span>
+          </span>
+        </div>
       </div>
     </header>
 
@@ -1104,7 +1149,10 @@
       <div id="noSemestersEmptyState" class="empty-state">
         <div class="empty-state-title">Még nincs rögzített félév</div>
         <p class="empty-state-desc">
-          Importáld a Neptunból letöltött <strong>Felvett tárgyak (.xlsx / .csv)</strong> táblázatodat, vagy hozz létre manuálisan egy új félévet a számításhoz.
+          Importáld a Neptunból letöltött <strong>Törzslap / Felvett tárgyak (.xlsx / .csv)</strong> táblázatodat, vagy hozz létre manuálisan egy új félévet a számításhoz.<br />
+          <span style="display: inline-block; margin-top: 6px; font-size: 12.5px; color: #6b7280;">
+            Útvonal: <strong>Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél részletek &gt; 3 pont &gt; Export</strong>
+          </span>
         </p>
         <div class="empty-state-actions">
           <button type="button" id="emptyImportBtn" class="btn-import">
