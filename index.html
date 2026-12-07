@@ -353,6 +353,23 @@
       font-weight: 600;
     }
 
+    .tab-btn.draggable-tab {
+      cursor: grab;
+    }
+
+    .tab-btn.draggable-tab:active {
+      cursor: grabbing;
+    }
+
+    .tab-btn.dragging {
+      opacity: 0.45;
+    }
+
+    .tab-btn.drag-over {
+      outline: 2px dashed var(--primary-blue);
+      outline-offset: 2px;
+    }
+
     .tab-actions {
       display: inline-flex;
       align-items: center;
@@ -360,6 +377,13 @@
       background-color: var(--bg-input);
       padding: 5px 8px;
       border-radius: var(--radius-control);
+    }
+
+    .tab-actions-divider {
+      width: 1px;
+      height: 18px;
+      background-color: #d1d5db;
+      margin: 0 2px;
     }
 
     .icon-action-btn {
@@ -968,6 +992,19 @@
         <span id="tabsEmptyHint" class="tabs-empty-hint hidden">Még nincs félév rögzítve – importálj Neptun táblázatot vagy hozz létre új félévet (+).</span>
       </div>
       <div class="tab-actions">
+        <!-- Félév mozgatása balra -->
+        <button type="button" id="moveTabLeftBtn" class="icon-action-btn" title="Aktív félév mozgatása balra (korábbra)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <!-- Félév mozgatása jobbra -->
+        <button type="button" id="moveTabRightBtn" class="icon-action-btn" title="Aktív félév mozgatása jobbra (későbbre)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <span class="tab-actions-divider"></span>
         <!-- Új félév (+) -->
         <button type="button" id="addTabBtn" class="icon-action-btn" title="Új félév hozzáadása">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round">
@@ -1303,19 +1340,68 @@
         };
         tabsList.appendChild(allBtn);
 
+        let draggedTabId = null;
+
         for (const tab of state.tabs) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.textContent = tab.name;
-          btn.className = 'tab-btn' + (state.activeTabId === tab.id ? ' active' : '');
+          btn.draggable = true;
+          btn.title = 'Kattints a kiválasztáshoz, vagy húzd a sorrend módosításához';
+          btn.className = 'tab-btn draggable-tab' + (state.activeTabId === tab.id ? ' active' : '');
           btn.onclick = () => {
             state.activeTabId = tab.id;
             render();
           };
+
+          btn.ondragstart = (e) => {
+            draggedTabId = tab.id;
+            btn.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', tab.id);
+            }
+          };
+
+          btn.ondragend = () => {
+            draggedTabId = null;
+            btn.classList.remove('dragging');
+            tabsList.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+          };
+
+          btn.ondragover = (e) => {
+            e.preventDefault();
+            if (draggedTabId && draggedTabId !== tab.id) {
+              btn.classList.add('drag-over');
+            }
+          };
+
+          btn.ondragleave = () => {
+            btn.classList.remove('drag-over');
+          };
+
+          btn.ondrop = (e) => {
+            e.preventDefault();
+            btn.classList.remove('drag-over');
+            const sourceId = draggedTabId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+            if (!sourceId || sourceId === tab.id) return;
+
+            const fromIdx = state.tabs.findIndex((t) => t.id === sourceId);
+            const toIdx = state.tabs.findIndex((t) => t.id === tab.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+
+            const [moved] = state.tabs.splice(fromIdx, 1);
+            state.tabs.splice(toIdx, 0, moved);
+            render();
+          };
+
           tabsList.appendChild(btn);
         }
 
-        const isAllOrEmpty = !hasTabs || state.activeTabId === 'all';
+        const activeIdx = state.tabs.findIndex((t) => t.id === state.activeTabId);
+        const isAllOrEmpty = !hasTabs || state.activeTabId === 'all' || activeIdx === -1;
+        document.getElementById('moveTabLeftBtn').disabled = isAllOrEmpty || activeIdx <= 0;
+        document.getElementById('moveTabRightBtn').disabled = isAllOrEmpty || activeIdx >= state.tabs.length - 1;
         document.getElementById('renameTabBtn').disabled = isAllOrEmpty;
         document.getElementById('deleteTabBtn').disabled = isAllOrEmpty;
         document.getElementById('exportBtn').disabled = !hasTabs;
@@ -1553,6 +1639,21 @@
 
       document.getElementById('addTabBtn').onclick = promptAddSemester;
       document.getElementById('emptyCreateSemBtn').onclick = promptAddSemester;
+
+      function moveActiveSemester(direction) {
+        if (!state.activeTabId || state.activeTabId === 'all') return;
+        const idx = state.tabs.findIndex((t) => t.id === state.activeTabId);
+        if (idx === -1) return;
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= state.tabs.length) return;
+
+        const [moved] = state.tabs.splice(idx, 1);
+        state.tabs.splice(targetIdx, 0, moved);
+        render();
+      }
+
+      document.getElementById('moveTabLeftBtn').onclick = () => moveActiveSemester(-1);
+      document.getElementById('moveTabRightBtn').onclick = () => moveActiveSemester(1);
 
       document.getElementById('renameTabBtn').onclick = async () => {
         if (!state.activeTabId || state.activeTabId === 'all') return;
