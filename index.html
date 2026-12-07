@@ -574,6 +574,29 @@
       color: #b91c1c;
     }
 
+    .step-val.ungraded-grade {
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      font-weight: 700;
+    }
+
+    .tab-warning-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      margin-left: 6px;
+      border-radius: 50%;
+      background-color: #f59e0b;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
     /* Kezelés gombok */
     .action-cell {
       display: flex;
@@ -1218,7 +1241,11 @@
 
         for (const s of subjects) {
           const k = Number(s.credits) || 0;
-          const g = Number(s.grade) || 1;
+          if (s.grade === null || s.grade === undefined || s.grade === '') {
+            continue;
+          }
+          const g = Number(s.grade);
+          if (Number.isNaN(g)) continue;
           takenCredits += k;
           if (g >= 2) {
             completedCredits += k;
@@ -1238,6 +1265,10 @@
           correctedIndex,
           weightedAvg
         };
+      }
+
+      function hasUngradedSubjects(tab) {
+        return tab && Array.isArray(tab.subjects) && tab.subjects.some((s) => s.grade === null || s.grade === undefined);
       }
 
       function getAllSubjects() {
@@ -1347,8 +1378,19 @@
           btn.type = 'button';
           btn.textContent = tab.name;
           btn.draggable = true;
-          btn.title = 'Kattints a kiválasztáshoz, vagy húzd a sorrend módosításához';
+          const ungraded = hasUngradedSubjects(tab);
+          btn.title = ungraded
+            ? 'Ebben a félévben vannak még érdemjegy nélküli tárgyak! Húzd a sorrend módosításához.'
+            : 'Kattints a kiválasztáshoz, vagy húzd a sorrend módosításához';
           btn.className = 'tab-btn draggable-tab' + (state.activeTabId === tab.id ? ' active' : '');
+
+          if (ungraded) {
+            const warnBadge = document.createElement('span');
+            warnBadge.className = 'tab-warning-badge';
+            warnBadge.textContent = '!';
+            btn.appendChild(warnBadge);
+          }
+
           btn.onclick = () => {
             state.activeTabId = tab.id;
             render();
@@ -1508,23 +1550,36 @@
           const gradeGroup = document.createElement('div');
           gradeGroup.className = 'stepper-group';
 
+          const isUngraded = subj.grade === null || subj.grade === undefined;
+
           const gDec = document.createElement('button');
           gDec.type = 'button';
           gDec.className = 'step-btn';
           gDec.innerHTML = '&minus;';
-          gDec.disabled = subj.grade <= 1;
-          gDec.onclick = () => updateSubject(subj._tabId, subj.id, { grade: Math.max(1, subj.grade - 1) });
+          gDec.disabled = !isUngraded && subj.grade <= 1;
+          gDec.onclick = () => {
+            const nextGrade = isUngraded ? 4 : Math.max(1, subj.grade - 1);
+            updateSubject(subj._tabId, subj.id, { grade: nextGrade });
+          };
 
           const gVal = document.createElement('span');
-          gVal.className = 'step-val' + (subj.grade === 1 ? ' fail-grade' : '');
-          gVal.textContent = subj.grade;
+          gVal.className =
+            'step-val' +
+            (isUngraded ? ' ungraded-grade' : subj.grade === 1 ? ' fail-grade' : '');
+          gVal.textContent = isUngraded ? '?' : subj.grade;
+          if (isUngraded) {
+            gVal.title = 'Nincs rögzített érdemjegy (a − vagy + gombbal adhatsz meg jegyet)';
+          }
 
           const gInc = document.createElement('button');
           gInc.type = 'button';
           gInc.className = 'step-btn';
           gInc.textContent = '+';
-          gInc.disabled = subj.grade >= 5;
-          gInc.onclick = () => updateSubject(subj._tabId, subj.id, { grade: Math.min(5, subj.grade + 1) });
+          gInc.disabled = !isUngraded && subj.grade >= 5;
+          gInc.onclick = () => {
+            const nextGrade = isUngraded ? 5 : Math.min(5, subj.grade + 1);
+            updateSubject(subj._tabId, subj.id, { grade: nextGrade });
+          };
 
           gradeGroup.append(gDec, gVal, gInc);
           gradeCell.append(gradeLabel, gradeGroup);
@@ -1780,7 +1835,7 @@
                       id: s.id || ('subj-restored-' + Date.now() + '-' + fileIdx + '-' + idx + '-' + sIdx),
                       name: s.name.trim(),
                       credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
-                      grade: Math.max(1, Math.min(5, Number(s.grade) || 1))
+                      grade: s.grade === null || s.grade === undefined ? null : Math.max(1, Math.min(5, Number(s.grade) || 1))
                     }))
                 }));
 
@@ -1872,7 +1927,7 @@
             ? `${importedSubjectsTotal > 0 ? importedSubjectsTotal + ' tárgy sikeresen importálva' : importedSemestersCount + ' félév visszaállítva'}!`
             : `${importedSemestersCount} félév (${importedSubjectsTotal} tárgy) sikeresen importálva egyszerre!`;
           if (ungradedTotal > 0) {
-            msg += ` (${ungradedTotal} még jegy nélküli tárgy alapértelmezetten 5-ös eredményt kapott a szimulációhoz.)`;
+            msg += ` (${ungradedTotal} tárgyhoz nem tartozott jegy – ezeket sárgával és felkiáltójellel jelöltük.)`;
           }
           if (failedFiles.length > 0) {
             msg += ` Nem sikerült beolvasni: ${failedFiles.join(', ')}.`;
@@ -2081,7 +2136,7 @@
             id: 'imp-' + Date.now() + '-' + r,
             name,
             credits,
-            grade: parsedGrade !== null ? parsedGrade : 5
+            grade: parsedGrade
           });
         }
 
