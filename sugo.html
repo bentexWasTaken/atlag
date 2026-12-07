@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neptun Exportálási Súgó – Kreditindex és átlag kalkulátor</title>
+  <link rel="icon" type="image/x-icon" href="average.png" />
+  <style>
+    :root {
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --text-main: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --primary-blue: #0062cc;
+      --primary-blue-hover: #004fa3;
+      --neptun-dark: #1b2845;
+      --neptun-accent: #10b981;
+      --border-light: #e5e7eb;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --radius-card: 12px;
+      --radius-control: 7px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 16px 56px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(229, 231, 235, 0.8);
+      padding: 22px 26px;
+    }
+
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .header-sub {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--primary-blue);
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: var(--radius-control);
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-back:hover {
+      background-color: var(--primary-blue-hover);
+    }
+
+    .btn-back:active {
+      transform: scale(0.98);
+    }
+
+    /* Útvonal összefoglaló sáv */
+    .breadcrumb-banner {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb-banner strong {
+      font-weight: 700;
+    }
+
+    /* Lépés kártyák */
+    .step-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: var(--primary-blue);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Neptun felület illusztrációk (a Word dokumentumban lévő képek alapján) */
+    .mockup-stage {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    /* 1. lépés mockup: Neptun bal oldali menü + sötét almenü */
+    .neptun-menu-demo {
+      display: flex;
+      align-items: flex-start;
+      font-size: 14px;
+      user-select: none;
+    }
+
+    .neptun-sidebar {
+      width: 210px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px 0 0 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .neptun-nav-item {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #1e293b;
+      font-weight: 600;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .neptun-nav-item.active {
+      background-color: #eef2ff;
+      color: #1e3a8a;
+    }
+
+    .neptun-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .neptun-submenu {
+      width: 225px;
+      background-color: var(--neptun-dark);
+      color: #ffffff;
+      border-radius: 0 8px 8px 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .neptun-submenu-header {
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 13.5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .neptun-submenu-item {
+      padding: 11px 16px;
+      font-size: 13.5px;
+      color: #e2e8f0;
+    }
+
+    .neptun-submenu-item.highlight {
+      background-color: rgba(59, 130, 246, 0.28);
+      color: #ffffff;
+      font-weight: 700;
+      outline: 2px solid #60a5fa;
+      outline-offset: -2px;
+      position: relative;
+    }
+
+    /* 2. lépés mockup: Félévek táblázat + Részletek gomb */
+    .neptun-table-demo {
+      width: 100%;
+      max-width: 720px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .neptun-sem-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 1.2fr 0.5fr 1.1fr 1fr;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid #e5e7eb;
+      border-left: 4px solid #10b981;
+      font-size: 13px;
+      color: #374151;
+      gap: 8px;
+    }
+
+    .neptun-sem-row:last-child {
+      border-bottom: none;
+    }
+
+    .sem-code {
+      font-weight: 700;
+      font-size: 14px;
+      color: #111827;
+    }
+
+    .sem-status-sub {
+      font-size: 11.5px;
+      color: #6b7280;
+    }
+
+    .neptun-details-link {
+      justify-self: end;
+      color: #0056b3;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background-color: #eff6ff;
+      outline: 2px solid #3b82f6;
+    }
+
+    /* 3. lépés mockup: 3 pontos menü és Export gomb */
+    .neptun-export-demo {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .neptun-dots-btn {
+      width: 44px;
+      height: 40px;
+      border-radius: 8px;
+      background-color: var(--neptun-dark);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(27, 40, 69, 0.25);
+    }
+
+    .neptun-dropdown-card {
+      width: 220px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      padding: 6px;
+    }
+
+    .neptun-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--neptun-dark);
+    }
+
+    .neptun-dropdown-item.highlight {
+      background-color: #eff6ff;
+      color: var(--primary-blue);
+      outline: 2px solid #3b82f6;
+    }
+
+    .tip-box {
+      background-color: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 640px) {
+      .neptun-menu-demo {
+        flex-direction: column;
+      }
+
+      .neptun-sidebar,
+      .neptun-submenu {
+        width: 100%;
+        border-radius: 8px;
+      }
+
+      .neptun-sem-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Fejléc -->
+    <header class="card header-card">
+      <div>
+        <h1 class="header-title">Hogyan töltsd le a féléves táblázatot a Neptunból?</h1>
+        <p class="header-sub">Lépésről lépésre útmutató az Excel (.xlsx) táblázat exportálásához és importálásához</p>
+      </div>
+      <a href="index.html" class="btn-back">
+        <span>&larr; Vissza a kalkulátorhoz</span>
+      </a>
+    </header>
+
+    <!-- Gyors útvonal sáv -->
+    <div class="breadcrumb-banner">
+      <span>Gyors útvonal:</span>
+      <strong>Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél Részletek &gt; 3 pont (&hellip;) &gt; Export</strong>
+    </div>
+
+    <!-- 1. LÉPÉS -->
+    <section class="card step-card">
+      <div class="step-header">
+        <span class="step-number">1</span>
+        <div>
+          <h2 class="step-title">Nyisd meg a Tanulmányok &rarr; Törzslap menüpontot</h2>
+          <p class="step-desc">Lépj be az új Neptun felületre, a bal oldali menüben válaszd a <strong>Tanulmányok</strong> menüpontot, majd a felugró sötét panelen kattints a <strong>Törzslap</strong> lehetőségre.</p>
+        </div>
+      </div>
+
+      <div class="mockup-stage">
+        <div class="neptun-menu-demo">
+          <div class="neptun-sidebar">
+            <div class="neptun-nav-item active">
+              <span class="neptun-nav-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                Tanulmányok
+              </span>
+              <span>&rsaquo;</span>
+            </div>
+            <div class="neptun-nav-item">
+              <span class="neptun-nav-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Tárgyak
+              </span>
+              <span>&rsaquo;</span>
+            </div>
+            <div class="neptun-nav-item">
+              <span class="neptun-nav-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                Vizsgák
+              </span>
+              <span>&rsaquo;</span>
+            </div>
+            <div class="neptun-nav-item">
+              <span class="neptun-nav-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                Pénzügyek
+              </span>
+              <span>&rsaquo;</span>
+            </div>
+          </div>
+          <div class="neptun-submenu">
+            <div class="neptun-submenu-header">Tanulmányok főmenü &raquo;</div>
+            <div class="neptun-submenu-item">Előrehaladás</div>
+            <div class="neptun-submenu-item highlight">Törzslap</div>
+            <div class="neptun-submenu-item">Modulválasztás</div>
+            <div class="neptun-submenu-item">Szakdolgozat</div>
+            <div class="neptun-submenu-item">Sciencer</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LÉPÉS -->
+    <section class="card step-card">
+      <div class="step-header">
+        <span class="step-number">2</span>
+        <div>
+          <h2 class="step-title">Válaszd ki a letölteni kívánt félévet</h2>
+          <p class="step-desc">A félévek listájában keresd meg azt a félévet, amelyiknek az adatait szeretnéd átlagolni, majd a sor jobb szélén kattints a <strong>Részletek &rsaquo;</strong> gombra.</p>
+        </div>
+      </div>
+
+      <div class="mockup-stage">
+        <div class="neptun-table-demo">
+          <div class="neptun-sem-row">
+            <div>
+              <div class="sem-code">2024/25/2</div>
+              <div class="sem-status-sub">Aktív</div>
+            </div>
+            <div>Aktív</div>
+            <div>Állami ösztöndíjas</div>
+            <div>2</div>
+            <div>2025. február 6.</div>
+            <div class="neptun-details-link">Részletek &rsaquo;</div>
+          </div>
+          <div class="neptun-sem-row">
+            <div>
+              <div class="sem-code">2024/25/1</div>
+              <div class="sem-status-sub">Aktív</div>
+            </div>
+            <div>Aktív</div>
+            <div>Állami ösztöndíjas</div>
+            <div>1</div>
+            <div>2024. augusztus 16.</div>
+            <div style="justify-self: end; color: #0056b3; font-weight: 600;">Részletek &rsaquo;</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LÉPÉS -->
+    <section class="card step-card">
+      <div class="step-header">
+        <span class="step-number">3</span>
+        <div>
+          <h2 class="step-title">Kattints a három pont (&hellip;) ikonra, majd az Export gombra</h2>
+          <p class="step-desc">A félév tárgyainak listája felett jobb oldalon találod a sötétkék <strong>&hellip;</strong> (három pont) gombot. Erre kattintva válaszd az <strong>Export</strong> opciót – ekkor letöltődik a félév <code>.xlsx</code> fájlja.</p>
+        </div>
+      </div>
+
+      <div class="mockup-stage">
+        <div class="neptun-export-demo">
+          <div class="neptun-dots-btn">&bull;&bull;&bull;</div>
+          <div class="neptun-dropdown-card">
+            <div class="neptun-dropdown-item highlight">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Export</span>
+            </div>
+            <div class="neptun-dropdown-item">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+              <span>Oszlopok szerkesztése</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tipp doboz -->
+    <div class="tip-box">
+      <strong>Tipp:</strong> Több félévet is letölthetsz egymás után! A kalkulátor főoldalán az <strong>Importálás</strong> gombra kattintva egyszerre kijelölheted az összes letöltött <code>.xlsx</code> fájlt, és az oldal automatikusan külön félévfülekre rendezi őket.
+    </div>
+  </div>
+</body>
+</html>
