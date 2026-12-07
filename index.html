@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kreditindex és átlag kalkulátor</title>
+  <link rel="icon" type="image/x-icon" href="https://atlag.bntx.hu/average.png" />
+  <style>
+    :root {
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --bg-input: #eceff3;
+      --bg-input-hover: #e2e6ec;
+      --text-main: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --primary-blue: #0062cc;
+      --primary-blue-hover: #004fa3;
+      --tab-active-bg: #7cc0ff;
+      --tab-inactive-bg: #e9ecef;
+      --border-light: #e5e7eb;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --radius-card: 12px;
+      --radius-control: 7px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(229, 231, 235, 0.75);
+      padding: 18px 26px;
+    }
+
+    /* 1. Fejléc kártya */
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .btn-import {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--primary-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-control);
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-import:hover {
+      background-color: var(--primary-blue-hover);
+    }
+
+    .btn-import:active {
+      transform: scale(0.98);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #ffffff;
+      color: var(--text-main);
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-control);
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-export:hover:not(:disabled) {
+      background-color: #f3f4f6;
+      border-color: #9ca3af;
+    }
+
+    .btn-export:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-export:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 2. Összegző kártyák (két külön kártyában) */
+    .summary-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-row-card {
+      padding: 16px 26px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .summary-row-card.all-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
+    }
+
+    .row-badge-col {
+      width: 220px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border-light);
+      padding-right: 16px;
+    }
+
+    .row-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+
+    .row-tag.all {
+      background-color: #dbeafe;
+      color: #1e40af;
+    }
+
+    .row-tag.current {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    .row-subtitle {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metrics-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metric-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    /* Információs ikon és felugró magyarázó buborék */
+    .info-tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+    }
+
+    .info-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: #e5e7eb;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 700;
+      font-style: italic;
+      font-family: Georgia, serif;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+
+    .info-tooltip-wrap:hover .info-icon,
+    .info-tooltip-wrap:focus .info-icon {
+      background-color: var(--primary-blue);
+      color: #ffffff;
+    }
+
+    .info-tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      width: 250px;
+      background-color: #1f2937;
+      color: #f9fafb;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      z-index: 50;
+    }
+
+    .info-tooltip-box::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px;
+      border-style: solid;
+      border-color: #1f2937 transparent transparent transparent;
+    }
+
+    .info-tooltip-box strong {
+      display: block;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .info-tooltip-wrap:hover .info-tooltip-box,
+    .info-tooltip-wrap:focus .info-tooltip-box {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .metric-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2937;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3. Félévválasztó sáv */
+    .tabs-card {
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tabs-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tabs-list {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tabs-empty-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: var(--radius-control);
+      padding: 7px 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      background-color: var(--tab-inactive-bg);
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover:not(.active):not(:disabled) {
+      background-color: #dde2e7;
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tab-btn.active {
+      background-color: var(--tab-active-bg);
+      color: #0b1f3a;
+      font-weight: 600;
+    }
+
+    .tab-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--bg-input);
+      padding: 5px 8px;
+      border-radius: var(--radius-control);
+    }
+
+    .icon-action-btn {
+      border: none;
+      background: transparent;
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-action-btn:hover:not(:disabled) {
+      background-color: #ffffff;
+    }
+
+    .icon-action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* 4. Tárgyak kártya */
+    .subjects-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .reset-link:hover {
+      color: var(--text-main);
+    }
+
+    .table-head {
+      display: grid;
+      grid-template-columns: 1fr 140px 140px 84px;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    .subject-row {
+      display: grid;
+      grid-template-columns: 1fr 140px 140px 84px;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .subject-row.new-row {
+      margin-bottom: 14px;
+    }
+
+    .name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .subject-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 14px;
+      font-family: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .subject-input:hover {
+      background-color: var(--bg-input-hover);
+    }
+
+    .subject-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: var(--primary-blue);
+      box-shadow: 0 0 0 3px rgba(0, 98, 204, 0.14);
+    }
+
+    .subject-input.error-shake {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    .sem-pill-mini {
+      font-size: 11px;
+      font-weight: 600;
+      background-color: #dbeafe;
+      color: #1e40af;
+      padding: 3px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Léptetők */
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .mobile-label {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .step-btn {
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--bg-input);
+      color: #1f2937;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background-color: #d8dee6;
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .step-val {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-val.fail-grade {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* Kezelés gombok */
+    .action-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-add-subject {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: #111827;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-add-subject:hover {
+      background-color: #27303f;
+    }
+
+    .btn-del-subject {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: #6c757d;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-del-subject:hover {
+      background-color: #545b62;
+    }
+
+    /* Toast értesítés */
+    .toast-banner {
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toast-banner.error {
+      background-color: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: inherit;
+      line-height: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      background-color: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      margin-top: 6px;
+    }
+
+    .empty-state-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .empty-state-desc {
+      max-width: 480px;
+      margin: 0 auto 18px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+    }
+
+    .empty-state-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background-color: #ffffff;
+      color: var(--text-main);
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius-control);
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary-action:hover {
+      background-color: #f3f4f6;
+      border-color: #9ca3af;
+    }
+
+    /* Egyedi modális ablak */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background-color: #ffffff;
+      border-radius: 12px;
+      max-width: 420px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .modal-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: var(--primary-blue);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-modal {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-modal.cancel {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    .btn-modal.confirm {
+      background-color: var(--primary-blue);
+      color: #ffffff;
+    }
+
+    .btn-modal.danger {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+
+    /* Reszponzív nézet mobilra és tabletre */
+    @media (max-width: 900px) {
+      .summary-row-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .row-badge-col {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-light);
+        padding-right: 0;
+        padding-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .row-tag {
+        margin-bottom: 0;
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px 8px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .table-head {
+        display: none;
+      }
+
+      .subject-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        border: 1px solid var(--border-light);
+      }
+
+      .stepper-cell {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .mobile-label {
+        display: inline-block;
+      }
+
+      .btn-add-subject,
+      .btn-del-subject {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. FEJLÉC KÁRTYA -->
+    <header class="card header-card">
+      <h1 class="header-title">Kreditindex és átlag kalkulátor</h1>
+      <div class="header-actions">
+        <input type="file" id="neptunFileInput" accept=".xlsx,.xls,.csv,.json" class="hidden" />
+        <button type="button" id="exportBtn" class="btn-export" title="Összes félév mentése fájlba">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Exportálás</span>
+        </button>
+        <button type="button" id="importBtn" class="btn-import" title="Neptun táblázat (.xlsx/.csv) vagy mentett (.json) fájl betöltése">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <span>Importálás</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Visszajelző üzenet sáv -->
+    <div id="toastBanner" class="toast-banner hidden">
+      <span id="toastText"></span>
+      <button type="button" id="toastClose" class="toast-close" aria-label="Bezárás">&times;</button>
+    </div>
+
+    <!-- 2. KÉT SOROS ÖSSZEGZŐ PANEL (KÜLÖN KÁRTYÁKON) -->
+    <section class="summary-stack">
+      <!-- 1. sor: Összesített sáv (Kumulált adatok és súlyozott átlag) -->
+      <div class="card summary-row-card all-card">
+        <div class="row-badge-col">
+          <span class="row-tag all">Összes félév</span>
+          <div class="row-subtitle" id="allSemestersCountLabel">Összesített (0 félév)</div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <span class="metric-label">
+              Összes kredit
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Összes kredit magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Teljesített / felvett kreditek</strong>
+                  Az összes rögzített félévben sikeresen megszerzett (legalább elégséges jegyű) kreditek száma a felvett kreditekhez viszonyítva.
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="allCreditsVal">0/0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">
+              Kumulált kreditindex
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Kumulált kreditindex magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Kumulált kreditindex</strong>
+                  Az összes félévben teljesített (kredit &times; érdemjegy) szorzatok összege osztva a félévek száma &times; 30-cal.
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="allCreditIndexVal">0.0000</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">
+              Súlyozott átlag
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Súlyozott átlag magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Súlyozott tanulmányi átlag</strong>
+                  A sikeresen teljesített tantárgyak (kredit &times; érdemjegy) szorzatainak összege osztva a teljesített kreditek összegével.
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="allWeightedAvgVal">0.0000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. sor: Jelenlegi félév sáv (Féléves kreditek és kreditindexek) -->
+      <div class="card summary-row-card">
+        <div class="row-badge-col">
+          <span class="row-tag current">Jelenlegi félév</span>
+          <div class="row-subtitle" id="currentSemTitle">Jelenlegi félév</div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <span class="metric-label">
+              Féléves kreditek
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Féléves kreditek magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Féléves kreditek</strong>
+                  Az aktuális félévben teljesített (2-es vagy jobb jegyű) kreditek és az összes felvett kredit aránya.
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="currCreditsVal">0/0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">
+              Kreditindex
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Kreditindex magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Féléves kreditindex (KI)</strong>
+                  A félévben teljesített tárgyak (kredit &times; érdemjegy) szorzatainak összege osztva 30-cal (az ajánlott féléves kreditszámmal).
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="currCreditIndexVal">0.0000</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">
+              Korrigált kreditindex
+              <span class="info-tooltip-wrap" tabindex="0" aria-label="Korrigált kreditindex magyarázat">
+                <span class="info-icon">i</span>
+                <span class="info-tooltip-box">
+                  <strong>Korrigált kreditindex (KKI)</strong>
+                  Kreditindex &times; (teljesített kreditek / felvett kreditek). Ha minden felvett tárgyad sikerült, megegyezik a kreditindexszel; bukás esetén arányosan csökken.
+                </span>
+              </span>
+            </span>
+            <span class="metric-value" id="currCorrectedIndexVal">0.0000</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FÉLÉVVÁLASZTÓ SÁV -->
+    <section class="card tabs-card">
+      <div class="tabs-left">
+        <div class="tabs-list" id="tabsList"></div>
+        <span id="tabsEmptyHint" class="tabs-empty-hint hidden">Még nincs félév rögzítve – importálj Neptun táblázatot vagy hozz létre új félévet (+).</span>
+      </div>
+      <div class="tab-actions">
+        <!-- Új félév (+) -->
+        <button type="button" id="addTabBtn" class="icon-action-btn" title="Új félév hozzáadása">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <!-- Átnevezés (kék ceruza) -->
+        <button type="button" id="renameTabBtn" class="icon-action-btn" title="Aktív félév átnevezése">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+          </svg>
+        </button>
+        <!-- Törlés (piros kuka) -->
+        <button type="button" id="deleteTabBtn" class="icon-action-btn" title="Aktív félév törlése">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. TÁRGYAK KÁRTYA -->
+    <section class="card">
+      <div class="subjects-header-bar">
+        <h2 class="section-title">Tárgyak</h2>
+        <button type="button" id="resetBtn" class="reset-link hidden">Összes adat törlése</button>
+      </div>
+
+      <!-- Aktív félév táblázat és tárgyhozzáadó rész -->
+      <div id="subjectsWorkspace">
+        <div class="table-head">
+          <div>Tantárgy neve</div>
+          <div>Kredit érték</div>
+          <div>Eredmény</div>
+          <div>Kezelés</div>
+        </div>
+
+        <!-- Új tárgy felvétele sor -->
+        <div class="subject-row new-row">
+          <div class="name-cell">
+            <input type="text" id="newNameInput" class="subject-input" placeholder="Tantárgy neve" />
+          </div>
+          <div class="stepper-cell">
+            <span class="mobile-label">Kredit érték:</span>
+            <div class="stepper-group">
+              <button type="button" id="newCredDec" class="step-btn">&minus;</button>
+              <span id="newCredVal" class="step-val">3</span>
+              <button type="button" id="newCredInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="stepper-cell">
+            <span class="mobile-label">Eredmény:</span>
+            <div class="stepper-group">
+              <button type="button" id="newGradeDec" class="step-btn">&minus;</button>
+              <span id="newGradeVal" class="step-val">5</span>
+              <button type="button" id="newGradeInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="action-cell">
+            <button type="button" id="addSubjectBtn" class="btn-add-subject" title="Tantárgy hozzáadása">+</button>
+          </div>
+        </div>
+
+        <!-- Tárgyak listája -->
+        <div id="subjectsContainer"></div>
+        <div id="emptySemesterSubjectsHint" class="empty-state hidden">
+          Ebben a félévben még nincsenek tantárgyak. Add hozzá az első tárgyat a fenti sorban!
+        </div>
+      </div>
+
+      <!-- Teljesen üres alapállapot (ha még nincs egyetlen félév sem) -->
+      <div id="noSemestersEmptyState" class="empty-state">
+        <div class="empty-state-title">Még nincs rögzített félév</div>
+        <p class="empty-state-desc">
+          Importáld a Neptunból letöltött <strong>Felvett tárgyak (.xlsx / .csv)</strong> táblázatodat, vagy hozz létre manuálisan egy új félévet a számításhoz.
+        </p>
+        <div class="empty-state-actions">
+          <button type="button" id="emptyImportBtn" class="btn-import">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span>Neptun táblázat importálása</span>
+          </button>
+          <button type="button" id="emptyCreateSemBtn" class="btn-secondary-action">
+            <span>+ Új félév létrehozása</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Egyedi modális ablak -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle" class="modal-title"></h3>
+      <p id="modalDesc" class="modal-desc"></p>
+      <input type="text" id="modalInput" class="modal-input hidden" />
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="btn-modal cancel">Mégse</button>
+        <button type="button" id="modalConfirm" class="btn-modal confirm">Rendben</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bge_calc_clean_v1';
+
+      function createEmptyState() {
+        return {
+          activeTabId: null,
+          tabs: []
+        };
+      }
+
+      let state = loadState();
+      let draft = { credits: 3, grade: 5 };
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.tabs)) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+        return createEmptyState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage error
+        }
+      }
+
+      // Értesítés sáv
+      const toastBanner = document.getElementById('toastBanner');
+      const toastText = document.getElementById('toastText');
+      document.getElementById('toastClose').addEventListener('click', () => {
+        toastBanner.classList.add('hidden');
+      });
+
+      function showToast(message, isError = false) {
+        toastText.textContent = message;
+        toastBanner.classList.toggle('error', isError);
+        toastBanner.classList.remove('hidden');
+      }
+
+      // Egyedi modális ablak
+      function openModal({ title, desc, withInput = false, defaultValue = '', confirmLabel = 'Mentés', isDanger = false }) {
+        return new Promise((resolve) => {
+          const backdrop = document.getElementById('modalBackdrop');
+          const mTitle = document.getElementById('modalTitle');
+          const mDesc = document.getElementById('modalDesc');
+          const mInput = document.getElementById('modalInput');
+          const mCancel = document.getElementById('modalCancel');
+          const mConfirm = document.getElementById('modalConfirm');
+
+          mTitle.textContent = title;
+          mDesc.textContent = desc;
+          mConfirm.textContent = confirmLabel;
+          mConfirm.className = 'btn-modal ' + (isDanger ? 'danger' : 'confirm');
+
+          if (withInput) {
+            mInput.classList.remove('hidden');
+            mInput.value = defaultValue;
+          } else {
+            mInput.classList.add('hidden');
+            mInput.value = '';
+          }
+
+          backdrop.classList.remove('hidden');
+          if (withInput) {
+            setTimeout(() => {
+              mInput.focus();
+              mInput.select();
+            }, 20);
+          }
+
+          const finish = (val) => {
+            backdrop.classList.add('hidden');
+            mConfirm.onclick = null;
+            mCancel.onclick = null;
+            mInput.onkeydown = null;
+            resolve(val);
+          };
+
+          mConfirm.onclick = () => finish(withInput ? mInput.value.trim() : true);
+          mCancel.onclick = () => finish(null);
+          mInput.onkeydown = (e) => {
+            if (e.key === 'Enter') finish(mInput.value.trim());
+            if (e.key === 'Escape') finish(null);
+          };
+        });
+      }
+
+      // BGE átlag és kreditindex számítás
+      function computeMetrics(subjects, semesterMultiplier = 1) {
+        let takenCredits = 0;
+        let completedCredits = 0;
+        let weightedSum = 0;
+
+        for (const s of subjects) {
+          const k = Number(s.credits) || 0;
+          const g = Number(s.grade) || 1;
+          takenCredits += k;
+          if (g >= 2) {
+            completedCredits += k;
+            weightedSum += k * g;
+          }
+        }
+
+        const divisor = 30 * Math.max(1, semesterMultiplier);
+        const creditIndex = weightedSum / divisor;
+        const correctedIndex = takenCredits > 0 ? creditIndex * (completedCredits / takenCredits) : 0;
+        const weightedAvg = completedCredits > 0 ? weightedSum / completedCredits : 0;
+
+        return {
+          completedCredits,
+          takenCredits,
+          creditIndex,
+          correctedIndex,
+          weightedAvg
+        };
+      }
+
+      function getAllSubjects() {
+        const list = [];
+        for (const tab of state.tabs) {
+          for (const s of tab.subjects) {
+            list.push({ ...s, _tabId: tab.id, _tabName: tab.name });
+          }
+        }
+        return list;
+      }
+
+      function render() {
+        if (state.tabs.length === 0) {
+          state.activeTabId = null;
+        } else if (state.activeTabId !== 'all' && !state.tabs.some((t) => t.id === state.activeTabId)) {
+          state.activeTabId = state.tabs[0].id;
+        }
+
+        renderSummary();
+        renderTabs();
+        renderSubjects();
+        saveState();
+      }
+
+      function renderSummary() {
+        const hasTabs = state.tabs.length > 0;
+
+        if (!hasTabs) {
+          document.getElementById('allSemestersCountLabel').textContent = 'Összesített (0 félév)';
+          document.getElementById('allCreditsVal').textContent = '0/0';
+          document.getElementById('allCreditIndexVal').textContent = '0.0000';
+          document.getElementById('allWeightedAvgVal').textContent = '0.0000';
+
+          document.getElementById('currentSemTitle').textContent = 'Jelenlegi félév';
+          document.getElementById('currCreditsVal').textContent = '0/0';
+          document.getElementById('currCreditIndexVal').textContent = '0.0000';
+          document.getElementById('currCorrectedIndexVal').textContent = '0.0000';
+          return;
+        }
+
+        // 1. sor: Összesített (minden félév)
+        const allSubs = getAllSubjects();
+        const activeSemesterCount = state.tabs.filter((t) => t.subjects.length > 0).length || state.tabs.length;
+        const allStats = computeMetrics(allSubs, activeSemesterCount);
+
+        document.getElementById('allSemestersCountLabel').textContent =
+          `Összesített (${state.tabs.length} félév)`;
+        document.getElementById('allCreditsVal').textContent =
+          `${allStats.completedCredits}/${allStats.takenCredits}`;
+        document.getElementById('allCreditIndexVal').textContent =
+          allStats.creditIndex.toFixed(4);
+        document.getElementById('allWeightedAvgVal').textContent =
+          allStats.weightedAvg.toFixed(4);
+
+        // 2. sor: Jelenlegi félév
+        const isAll = state.activeTabId === 'all';
+        let currSubs = [];
+        let currTitle = '';
+        let multiplier = 1;
+
+        if (isAll) {
+          currSubs = allSubs;
+          currTitle = 'Összes félév';
+          multiplier = activeSemesterCount;
+        } else {
+          const tab = state.tabs.find((t) => t.id === state.activeTabId);
+          currSubs = tab ? tab.subjects : [];
+          currTitle = tab ? tab.name : 'Jelenlegi félév';
+          multiplier = 1;
+        }
+
+        const currStats = computeMetrics(currSubs, multiplier);
+        document.getElementById('currentSemTitle').textContent = currTitle;
+        document.getElementById('currCreditsVal').textContent =
+          `${currStats.completedCredits}/${currStats.takenCredits}`;
+        document.getElementById('currCreditIndexVal').textContent =
+          currStats.creditIndex.toFixed(4);
+        document.getElementById('currCorrectedIndexVal').textContent =
+          currStats.correctedIndex.toFixed(4);
+      }
+
+      function renderTabs() {
+        const tabsList = document.getElementById('tabsList');
+        const emptyHint = document.getElementById('tabsEmptyHint');
+        tabsList.innerHTML = '';
+
+        const hasTabs = state.tabs.length > 0;
+        emptyHint.classList.toggle('hidden', hasTabs);
+
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.textContent = 'Összes félév';
+        allBtn.disabled = !hasTabs;
+        allBtn.className = 'tab-btn' + (hasTabs && state.activeTabId === 'all' ? ' active' : '');
+        allBtn.onclick = () => {
+          if (!hasTabs) return;
+          state.activeTabId = 'all';
+          render();
+        };
+        tabsList.appendChild(allBtn);
+
+        for (const tab of state.tabs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = tab.name;
+          btn.className = 'tab-btn' + (state.activeTabId === tab.id ? ' active' : '');
+          btn.onclick = () => {
+            state.activeTabId = tab.id;
+            render();
+          };
+          tabsList.appendChild(btn);
+        }
+
+        const isAllOrEmpty = !hasTabs || state.activeTabId === 'all';
+        document.getElementById('renameTabBtn').disabled = isAllOrEmpty;
+        document.getElementById('deleteTabBtn').disabled = isAllOrEmpty;
+        document.getElementById('exportBtn').disabled = !hasTabs;
+        document.getElementById('resetBtn').classList.toggle('hidden', !hasTabs);
+      }
+
+      function renderSubjects() {
+        const workspace = document.getElementById('subjectsWorkspace');
+        const noSemestersEmpty = document.getElementById('noSemestersEmptyState');
+        const container = document.getElementById('subjectsContainer');
+        const emptySemesterHint = document.getElementById('emptySemesterSubjectsHint');
+
+        if (state.tabs.length === 0) {
+          workspace.classList.add('hidden');
+          noSemestersEmpty.classList.remove('hidden');
+          return;
+        }
+
+        workspace.classList.remove('hidden');
+        noSemestersEmpty.classList.add('hidden');
+        container.innerHTML = '';
+
+        const isAll = state.activeTabId === 'all';
+        const visibleSubjects = isAll
+          ? getAllSubjects()
+          : (state.tabs.find((t) => t.id === state.activeTabId)?.subjects || []).map((s) => ({
+              ...s,
+              _tabId: state.activeTabId
+            }));
+
+        if (visibleSubjects.length === 0) {
+          emptySemesterHint.classList.remove('hidden');
+          return;
+        }
+        emptySemesterHint.classList.add('hidden');
+
+        for (const subj of visibleSubjects) {
+          const row = document.createElement('div');
+          row.className = 'subject-row';
+
+          // 1. Tantárgy neve
+          const nameCell = document.createElement('div');
+          nameCell.className = 'name-cell';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'subject-input';
+          nameInput.value = subj.name;
+          nameInput.onchange = (e) => {
+            const val = e.target.value.trim();
+            if (val) {
+              updateSubject(subj._tabId, subj.id, { name: val });
+            } else {
+              e.target.value = subj.name;
+            }
+          };
+          nameCell.appendChild(nameInput);
+
+          if (isAll) {
+            const badge = document.createElement('span');
+            badge.className = 'sem-pill-mini';
+            badge.textContent = subj._tabName;
+            nameCell.appendChild(badge);
+          }
+
+          // 2. Kredit érték léptető
+          const credCell = document.createElement('div');
+          credCell.className = 'stepper-cell';
+          const credLabel = document.createElement('span');
+          credLabel.className = 'mobile-label';
+          credLabel.textContent = 'Kredit érték:';
+
+          const credGroup = document.createElement('div');
+          credGroup.className = 'stepper-group';
+
+          const cDec = document.createElement('button');
+          cDec.type = 'button';
+          cDec.className = 'step-btn';
+          cDec.innerHTML = '&minus;';
+          cDec.disabled = subj.credits <= 0;
+          cDec.onclick = () => updateSubject(subj._tabId, subj.id, { credits: Math.max(0, subj.credits - 1) });
+
+          const cVal = document.createElement('span');
+          cVal.className = 'step-val';
+          cVal.textContent = subj.credits;
+
+          const cInc = document.createElement('button');
+          cInc.type = 'button';
+          cInc.className = 'step-btn';
+          cInc.textContent = '+';
+          cInc.disabled = subj.credits >= 30;
+          cInc.onclick = () => updateSubject(subj._tabId, subj.id, { credits: Math.min(30, subj.credits + 1) });
+
+          credGroup.append(cDec, cVal, cInc);
+          credCell.append(credLabel, credGroup);
+
+          // 3. Eredmény léptető
+          const gradeCell = document.createElement('div');
+          gradeCell.className = 'stepper-cell';
+          const gradeLabel = document.createElement('span');
+          gradeLabel.className = 'mobile-label';
+          gradeLabel.textContent = 'Eredmény:';
+
+          const gradeGroup = document.createElement('div');
+          gradeGroup.className = 'stepper-group';
+
+          const gDec = document.createElement('button');
+          gDec.type = 'button';
+          gDec.className = 'step-btn';
+          gDec.innerHTML = '&minus;';
+          gDec.disabled = subj.grade <= 1;
+          gDec.onclick = () => updateSubject(subj._tabId, subj.id, { grade: Math.max(1, subj.grade - 1) });
+
+          const gVal = document.createElement('span');
+          gVal.className = 'step-val' + (subj.grade === 1 ? ' fail-grade' : '');
+          gVal.textContent = subj.grade;
+
+          const gInc = document.createElement('button');
+          gInc.type = 'button';
+          gInc.className = 'step-btn';
+          gInc.textContent = '+';
+          gInc.disabled = subj.grade >= 5;
+          gInc.onclick = () => updateSubject(subj._tabId, subj.id, { grade: Math.min(5, subj.grade + 1) });
+
+          gradeGroup.append(gDec, gVal, gInc);
+          gradeCell.append(gradeLabel, gradeGroup);
+
+          // 4. Törlés gomb
+          const actionCell = document.createElement('div');
+          actionCell.className = 'action-cell';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-del-subject';
+          delBtn.title = 'Tantárgy törlése';
+          delBtn.innerHTML = '&times;';
+          delBtn.onclick = () => deleteSubject(subj._tabId, subj.id);
+
+          actionCell.appendChild(delBtn);
+
+          row.append(nameCell, credCell, gradeCell, actionCell);
+          container.appendChild(row);
+        }
+      }
+
+      function updateSubject(tabId, subjId, changes) {
+        const tab = state.tabs.find((t) => t.id === tabId);
+        if (!tab) return;
+        const subj = tab.subjects.find((s) => s.id === subjId);
+        if (!subj) return;
+        Object.assign(subj, changes);
+        render();
+      }
+
+      function deleteSubject(tabId, subjId) {
+        const tab = state.tabs.find((t) => t.id === tabId);
+        if (!tab) return;
+        tab.subjects = tab.subjects.filter((s) => s.id !== subjId);
+        render();
+      }
+
+      // Új tárgy felvétele
+      const newNameInput = document.getElementById('newNameInput');
+      const newCredVal = document.getElementById('newCredVal');
+      const newGradeVal = document.getElementById('newGradeVal');
+
+      document.getElementById('newCredDec').onclick = () => {
+        draft.credits = Math.max(0, draft.credits - 1);
+        newCredVal.textContent = draft.credits;
+      };
+      document.getElementById('newCredInc').onclick = () => {
+        draft.credits = Math.min(30, draft.credits + 1);
+        newCredVal.textContent = draft.credits;
+      };
+      document.getElementById('newGradeDec').onclick = () => {
+        draft.grade = Math.max(1, draft.grade - 1);
+        newGradeVal.textContent = draft.grade;
+      };
+      document.getElementById('newGradeInc').onclick = () => {
+        draft.grade = Math.min(5, draft.grade + 1);
+        newGradeVal.textContent = draft.grade;
+      };
+
+      function handleAddSubject() {
+        const name = newNameInput.value.trim();
+        if (!name) {
+          newNameInput.classList.add('error-shake');
+          newNameInput.focus();
+          setTimeout(() => newNameInput.classList.remove('error-shake'), 700);
+          return;
+        }
+
+        let targetTab = state.activeTabId === 'all'
+          ? state.tabs[state.tabs.length - 1]
+          : state.tabs.find((t) => t.id === state.activeTabId);
+
+        if (!targetTab) {
+          targetTab = { id: 'tab-' + Date.now(), name: '1.félév', subjects: [] };
+          state.tabs.push(targetTab);
+          state.activeTabId = targetTab.id;
+        }
+
+        targetTab.subjects.unshift({
+          id: 'subj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name,
+          credits: draft.credits,
+          grade: draft.grade
+        });
+
+        newNameInput.value = '';
+        render();
+      }
+
+      document.getElementById('addSubjectBtn').onclick = handleAddSubject;
+      newNameInput.onkeydown = (e) => {
+        if (e.key === 'Enter') handleAddSubject();
+      };
+
+      // Félév fül gombok (+, átnevezés, törlés)
+      async function promptAddSemester() {
+        const name = await openModal({
+          title: 'Új félév hozzáadása',
+          desc: 'Add meg az új félév nevét (pl. 1. félév):',
+          withInput: true,
+          defaultValue: `${state.tabs.length + 1}. félév`,
+          confirmLabel: 'Létrehozás'
+        });
+        if (name) {
+          const newTab = { id: 'tab-' + Date.now(), name, subjects: [] };
+          state.tabs.push(newTab);
+          state.activeTabId = newTab.id;
+          render();
+        }
+      }
+
+      document.getElementById('addTabBtn').onclick = promptAddSemester;
+      document.getElementById('emptyCreateSemBtn').onclick = promptAddSemester;
+
+      document.getElementById('renameTabBtn').onclick = async () => {
+        if (!state.activeTabId || state.activeTabId === 'all') return;
+        const tab = state.tabs.find((t) => t.id === state.activeTabId);
+        if (!tab) return;
+        const name = await openModal({
+          title: 'Félév átnevezése',
+          desc: 'Add meg az új nevet:',
+          withInput: true,
+          defaultValue: tab.name,
+          confirmLabel: 'Átnevezés'
+        });
+        if (name) {
+          tab.name = name;
+          render();
+        }
+      };
+
+      document.getElementById('deleteTabBtn').onclick = async () => {
+        if (!state.activeTabId || state.activeTabId === 'all') return;
+        const tab = state.tabs.find((t) => t.id === state.activeTabId);
+        if (!tab) return;
+        const ok = await openModal({
+          title: 'Félév törlése',
+          desc: `Biztosan törlöd a(z) „${tab.name}” félévet és a benne lévő ${tab.subjects.length} tárgyat?`,
+          withInput: false,
+          confirmLabel: 'Törlés',
+          isDanger: true
+        });
+        if (ok) {
+          const idx = state.tabs.findIndex((t) => t.id === tab.id);
+          state.tabs.splice(idx, 1);
+          state.activeTabId = state.tabs.length > 0 ? state.tabs[Math.max(0, idx - 1)].id : null;
+          render();
+        }
+      };
+
+      document.getElementById('resetBtn').onclick = async () => {
+        const ok = await openModal({
+          title: 'Összes adat törlése',
+          desc: 'Biztosan törlöd az összes rögzített félévet és tantárgyat?',
+          withInput: false,
+          confirmLabel: 'Törlés',
+          isDanger: true
+        });
+        if (ok) {
+          state = createEmptyState();
+          render();
+          showToast('Minden rögzített adat törölve lett.');
+        }
+      };
+
+      /**
+       * EXPORTÁLÁS ÉS IMPORTÁLÁS (.JSON MENTÉS + .XLSX/.CSV NEPTUN TÁBLÁZAT)
+       */
+      document.getElementById('exportBtn').onclick = () => {
+        if (!state.tabs || state.tabs.length === 0) {
+          showToast('Nincs exportálható félév rögzítve.', true);
+          return;
+        }
+
+        const payload = {
+          app: 'atlag-kalkulator',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          activeTabId: state.activeTabId,
+          tabs: state.tabs
+        };
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `felevek_mentes_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Sikeres exportálás! (${state.tabs.length} félév elmentve a fájlba.)`, false);
+      };
+
+      const fileInput = document.getElementById('neptunFileInput');
+      const triggerImport = () => {
+        fileInput.value = '';
+        fileInput.click();
+      };
+      document.getElementById('importBtn').onclick = triggerImport;
+      document.getElementById('emptyImportBtn').onclick = triggerImport;
+
+      fileInput.onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        try {
+          // Mentett JSON biztonsági mentés visszaállítása
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const rawText = await file.text();
+            const parsed = JSON.parse(rawText);
+
+            if (!parsed || !Array.isArray(parsed.tabs)) {
+              showToast('Érvénytelen mentési fájl formátum.', true);
+              return;
+            }
+
+            const validTabs = parsed.tabs
+              .filter((t) => t && typeof t.name === 'string' && Array.isArray(t.subjects))
+              .map((t, idx) => ({
+                id: t.id || ('tab-restored-' + Date.now() + '-' + idx),
+                name: t.name.trim() || `${idx + 1}. félév`,
+                subjects: t.subjects
+                  .filter((s) => s && typeof s.name === 'string')
+                  .map((s, sIdx) => ({
+                    id: s.id || ('subj-restored-' + Date.now() + '-' + idx + '-' + sIdx),
+                    name: s.name.trim(),
+                    credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
+                    grade: Math.max(1, Math.min(5, Number(s.grade) || 1))
+                  }))
+              }));
+
+            if (validTabs.length === 0) {
+              showToast('A mentési fájl nem tartalmazott érvényes féléveket.', true);
+              return;
+            }
+
+            if (state.tabs.length > 0) {
+              const overwrite = await openModal({
+                title: 'Mentés betöltése',
+                desc: `A fájl ${validTabs.length} félévet tartalmaz. Felülírjuk a jelenleg rögzített féléveket, vagy hozzáfűzzük őket?`,
+                withInput: false,
+                confirmLabel: 'Felülírás',
+                isDanger: true
+              });
+
+              if (overwrite) {
+                state.tabs = validTabs;
+                state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
+                  ? parsed.activeTabId
+                  : validTabs[0].id;
+              } else {
+                // Mégse esetén hozzáfűzzük új azonosítókkal, hogy ne vesszen el semmi
+                const appended = validTabs.map((t, i) => ({
+                  ...t,
+                  id: 'tab-imp-' + Date.now() + '-' + i
+                }));
+                state.tabs.push(...appended);
+                state.activeTabId = appended[0].id;
+              }
+            } else {
+              state.tabs = validTabs;
+              state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
+                ? parsed.activeTabId
+                : validTabs[0].id;
+            }
+
+            render();
+            showToast(`${validTabs.length} félév sikeresen visszaállítva a(z) „${file.name}” fájlból!`, false);
+            return;
+          }
+
+          const buffer = await file.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          let rows = [];
+
+          // ZIP fejléc ellenőrzése (PK\x03\x04 -> valódi .xlsx fájl)
+          if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+            rows = await parseXlsxNative(bytes);
+          } else {
+            // Szöveges .csv vagy HTML-alapú régi Neptun .xls
+            const text = decodeTextBuffer(bytes);
+            if (text.toLowerCase().includes('<table')) {
+              rows = parseHtmlTable(text);
+            } else {
+              rows = parseCsvText(text);
+            }
+          }
+
+          const { subjects, ungradedCount } = extractNeptunSubjects(rows);
+          if (subjects.length === 0) {
+            showToast('Nem található beolvasható tantárgy a fájlban. Ellenőrizd, hogy Neptun „Felvett tárgyak” táblázatot választottál-e ki!', true);
+            return;
+          }
+
+          const newTab = {
+            id: 'tab-imp-' + Date.now(),
+            name: file.name,
+            subjects
+          };
+          state.tabs.push(newTab);
+          state.activeTabId = newTab.id;
+          render();
+
+          let msg = `${subjects.length} tárgy sikeresen importálva a(z) „${file.name}” fülre!`;
+          if (ungradedCount > 0) {
+            msg += ` (${ungradedCount} még jegy nélküli tárgy alapértelmezetten 5-ös eredményt kapott a szimulációhoz.)`;
+          }
+          showToast(msg, false);
+        } catch (err) {
+          console.error(err);
+          showToast('Hiba történt a fájl beolvasásakor. Próbáld meg újra exportálni a Neptunból .xlsx vagy .csv formátumban.', true);
+        }
+      };
+
+      function decodeTextBuffer(bytes) {
+        const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        if (utf8.includes('\uFFFD')) {
+          try {
+            return new TextDecoder('windows-1250').decode(bytes);
+          } catch (e) {
+            return utf8;
+          }
+        }
+        return utf8;
+      }
+
+      // Natív ZIP kicsomagoló és XLSX XML olvasó DecompressionStream használatával
+      async function parseXlsxNative(bytes) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const files = {};
+
+        // End of Central Directory (EOCD) keresése hátulról
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) throw new Error('Érvénytelen ZIP/XLSX szerkezet');
+
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        const cdEntries = view.getUint16(eocdOffset + 10, true);
+        let ptr = cdOffset;
+        const decoder = new TextDecoder('utf-8');
+
+        for (let i = 0; i < cdEntries; i++) {
+          if (view.getUint32(ptr, true) !== 0x02014b50) break;
+          const compression = view.getUint16(ptr + 10, true);
+          const compSize = view.getUint32(ptr + 20, true);
+          const nameLen = view.getUint16(ptr + 28, true);
+          const extraLen = view.getUint16(ptr + 30, true);
+          const commentLen = view.getUint16(ptr + 32, true);
+          const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+          const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+          ptr += 46 + nameLen + extraLen + commentLen;
+
+          if (fileName === 'xl/sharedStrings.xml' || fileName === 'xl/worksheets/sheet1.xml') {
+            const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+            const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+            const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+            const compressedData = bytes.subarray(dataStart, dataStart + compSize);
+
+            if (compression === 0) {
+              files[fileName] = decoder.decode(compressedData);
+            } else if (compression === 8) {
+              const ds = new DecompressionStream('deflate-raw');
+              const writer = ds.writable.getWriter();
+              writer.write(compressedData);
+              writer.close();
+              const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+              files[fileName] = decoder.decode(decompressedBuf);
+            }
+          }
+        }
+
+        if (!files['xl/worksheets/sheet1.xml']) {
+          throw new Error('Nem található munkalap az XLSX fájlban');
+        }
+
+        const parser = new DOMParser();
+        const sharedStrings = [];
+
+        if (files['xl/sharedStrings.xml']) {
+          const ssDoc = parser.parseFromString(files['xl/sharedStrings.xml'], 'application/xml');
+          const siNodes = ssDoc.getElementsByTagName('si');
+          for (let i = 0; i < siNodes.length; i++) {
+            const tNodes = siNodes[i].getElementsByTagName('t');
+            let fullText = '';
+            for (let j = 0; j < tNodes.length; j++) {
+              fullText += tNodes[j].textContent || '';
+            }
+            sharedStrings.push(fullText);
+          }
+        }
+
+        const sheetDoc = parser.parseFromString(files['xl/worksheets/sheet1.xml'], 'application/xml');
+        const rowNodes = sheetDoc.getElementsByTagName('row');
+        const resultRows = [];
+
+        for (let r = 0; r < rowNodes.length; r++) {
+          const cellNodes = rowNodes[r].getElementsByTagName('c');
+          const rowArr = [];
+          for (let c = 0; c < cellNodes.length; c++) {
+            const cell = cellNodes[c];
+            const ref = cell.getAttribute('r') || '';
+            const colLetters = ref.replace(/[0-9]/g, '');
+            const colIndex = colLetters ? colLettersToIndex(colLetters) : rowArr.length;
+            const type = cell.getAttribute('t');
+
+            let val = '';
+            if (type === 'inlineStr') {
+              const isNode = cell.getElementsByTagName('t')[0];
+              val = isNode ? isNode.textContent : '';
+            } else {
+              const vNode = cell.getElementsByTagName('v')[0];
+              const rawVal = vNode ? vNode.textContent : '';
+              if (type === 's') {
+                val = sharedStrings[parseInt(rawVal, 10)] || '';
+              } else {
+                val = rawVal;
+              }
+            }
+            rowArr[colIndex] = val;
+          }
+          resultRows.push(rowArr);
+        }
+
+        return resultRows;
+      }
+
+      function colLettersToIndex(letters) {
+        let index = 0;
+        for (let i = 0; i < letters.length; i++) {
+          index = index * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return index - 1;
+      }
+
+      function parseHtmlTable(html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const trs = doc.querySelectorAll('tr');
+        const rows = [];
+        trs.forEach((tr) => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map((td) => td.textContent.trim());
+          if (cells.length > 0) rows.push(cells);
+        });
+        return rows;
+      }
+
+      function parseCsvText(text) {
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        const sep = (lines[0] && lines[0].includes(';')) ? ';' : ',';
+        return lines.map((line) =>
+          line.split(sep).map((cell) => cell.replace(/^"|"$/g, '').trim())
+        );
+      }
+
+      // Neptun oszlopok és érdemjegyek felismerése
+      function extractNeptunSubjects(rows) {
+        let headerIdx = -1;
+        let nameCol = -1;
+        let creditCol = -1;
+        let gradeCol = -1;
+
+        for (let r = 0; r < Math.min(rows.length, 20); r++) {
+          const normalized = (rows[r] || []).map((c) => String(c || '').trim().toLowerCase());
+          const nIdx = normalized.findIndex((c) =>
+            c === 'tárgynév' || c === 'tárgy neve' || c === 'tantárgy neve' || c.includes('tárgynév')
+          );
+          const kIdx = normalized.findIndex((c) =>
+            c === 'kredit' || c === 'kredit érték' || c === 'kreditérték'
+          );
+
+          if (nIdx !== -1 && kIdx !== -1) {
+            headerIdx = r;
+            nameCol = nIdx;
+            creditCol = kIdx;
+            gradeCol = normalized.findIndex((c) =>
+              c.includes('érdemjegy') || c.includes('eredmény') || c === 'jegy'
+            );
+            break;
+          }
+        }
+
+        if (headerIdx === -1) return { subjects: [], ungradedCount: 0 };
+
+        const subjects = [];
+        let ungradedCount = 0;
+
+        for (let r = headerIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+
+          const name = String(row[nameCol] || '').trim();
+          if (!name || name.toLowerCase().startsWith('összesen')) continue;
+
+          const creditRaw = String(row[creditCol] || '').replace(',', '.').trim();
+          const credits = Math.max(0, Math.min(30, Math.round(parseFloat(creditRaw)) || 0));
+
+          const gradeRaw = gradeCol !== -1 ? String(row[gradeCol] || '').trim() : '';
+          const parsedGrade = parseGradeString(gradeRaw);
+
+          if (parsedGrade === null) {
+            ungradedCount++;
+          }
+
+          subjects.push({
+            id: 'imp-' + Date.now() + '-' + r,
+            name,
+            credits,
+            grade: parsedGrade !== null ? parsedGrade : 5
+          });
+        }
+
+        return { subjects, ungradedCount };
+      }
+
+      function parseGradeString(raw) {
+        if (!raw) return null;
+        const s = raw.toLowerCase();
+
+        const paren = s.match(/\(([1-5])\)/);
+        if (paren) return parseInt(paren[1], 10);
+
+        const numOnly = s.match(/^([1-5])([.,]0+)?$/);
+        if (numOnly) return parseInt(numOnly[1], 10);
+
+        if (s.includes('jeles') || s.includes('kiváló')) return 5;
+        if (s.includes('jó')) return 4;
+        if (s.includes('közepes')) return 3;
+        if (s.includes('elégséges')) return 2;
+        if (s.includes('elégtelen') || s.includes('megtagadva')) return 1;
+
+        return null;
+      }
+
+      // Indítás
+      render();
+    })();
+  </script>
+</body>
+</html>
