@@ -324,6 +324,13 @@
       width: 22px;
       height: 22px;
       font-size: 12.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .import-info-icon:hover {
+      background-color: var(--primary-blue);
+      color: #ffffff;
     }
 
     .metric-value {
@@ -935,10 +942,10 @@
             </svg>
             <span>Importálás</span>
           </button>
-          <span class="info-tooltip-wrap" tabindex="0" aria-label="Neptun exportálási súgó">
-            <span class="info-icon import-info-icon">i</span>
+          <span class="info-tooltip-wrap">
+            <a href="sugo.html" target="_blank" rel="noopener noreferrer" class="info-icon import-info-icon" aria-label="Neptun exportálási súgó megnyitása" title="Kattints a részletes képes útmutatóhoz!">i</a>
             <span class="info-tooltip-box tooltip-bottom">
-              <strong>Honnan töltheted le a fájlt?</strong>
+              <strong>Kattints a súgó megnyitásához!</strong>
               Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél részletek &gt; 3 pont &gt; Export
             </span>
           </span>
@@ -1151,7 +1158,7 @@
         <p class="empty-state-desc">
           Importáld a Neptunból letöltött <strong>Törzslap / Felvett tárgyak (.xlsx / .csv)</strong> táblázatodat, vagy hozz létre manuálisan egy új félévet a számításhoz.<br />
           <span style="display: inline-block; margin-top: 6px; font-size: 12.5px; color: #6b7280;">
-            Útvonal: <strong>Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél részletek &gt; 3 pont &gt; Export</strong>
+            Útvonal: <strong>Neptun &gt; Tanulmányok &gt; Törzslap &gt; Letölteni kívánt félévnél részletek &gt; 3 pont &gt; Export</strong> (<a href="sugo.html" target="_blank" rel="noopener noreferrer" style="color: #0062cc; font-weight: 600;">Részletes súgó megnyitása</a>)
           </span>
         </p>
         <div class="empty-state-actions">
