@@ -136,6 +136,72 @@
       cursor: not-allowed;
     }
 
+    /* Akció gombok lenyíló menüje (Export / Import) */
+    .dropdown-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .action-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 245px;
+      background-color: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      padding: 6px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .popover-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 9px 11px;
+      border-radius: 7px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: background-color 0.13s ease;
+    }
+
+    .popover-option:hover {
+      background-color: #f3f4f6;
+    }
+
+    .popover-option svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--primary-blue);
+    }
+
+    .popover-option-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .popover-option-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .popover-option-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
     /* 2. Összegző kártyák (két külön kártyában) */
     .summary-stack {
       display: flex;
@@ -455,6 +521,81 @@
     .icon-action-btn:disabled {
       opacity: 0.35;
       cursor: not-allowed;
+    }
+
+    /* Automatikus félév-elnevezés kapcsoló */
+    .auto-name-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 6px;
+      height: 28px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 5px;
+      transition: background-color 0.15s ease;
+    }
+
+    .auto-name-toggle:hover {
+      background-color: rgba(255, 255, 255, 0.7);
+    }
+
+    .auto-name-toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-track {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+
+    .auto-name-toggle input:checked + .toggle-track {
+      background-color: var(--primary-blue);
+    }
+
+    .auto-name-toggle input:checked + .toggle-track::after {
+      transform: translateX(14px);
+    }
+
+    .modal-textarea {
+      width: 100%;
+      min-height: 130px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid #d1d5db;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+      margin-bottom: 16px;
+    }
+
+    .modal-textarea:focus {
+      outline: none;
+      border-color: var(--primary-blue);
     }
 
     /* 4. Tárgyak kártya */
@@ -932,22 +1073,72 @@
       <h1 class="header-title">Kreditindex és átlag kalkulátor</h1>
       <div class="header-actions">
         <input type="file" id="neptunFileInput" accept=".xlsx,.xls,.csv,.json" multiple class="hidden" />
-        <button type="button" id="exportBtn" class="btn-export" title="Összes félév mentése fájlba">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Exportálás</span>
-        </button>
-        <div class="import-btn-group">
-          <button type="button" id="importBtn" class="btn-import" title="Neptun táblázat (.xlsx/.csv) vagy mentett (.json) fájl betöltése">
+        <div class="dropdown-wrapper" id="exportMenuWrap">
+          <button type="button" id="exportBtn" class="btn-export" title="Összes félév mentése vagy másolása">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>Importálás</span>
+            <span>Exportálás</span>
           </button>
+          <div id="exportPopover" class="action-popover hidden">
+            <button type="button" id="exportDownloadOpt" class="popover-option">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span class="popover-option-text">
+                <span class="popover-option-title">Letöltés fájlként (.json)</span>
+                <span class="popover-option-sub">Mentés a számítógépre</span>
+              </span>
+            </button>
+            <button type="button" id="exportCopyOpt" class="popover-option">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="popover-option-text">
+                <span class="popover-option-title">Másolás vágólapra</span>
+                <span class="popover-option-sub">JSON adat másolása egy kattintással</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        <div class="import-btn-group">
+          <div class="dropdown-wrapper" id="importMenuWrap">
+            <button type="button" id="importBtn" class="btn-import" title="Neptun táblázat (.xlsx/.csv) vagy mentett (.json) adat betöltése">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              </svg>
+              <span>Importálás</span>
+            </button>
+            <div id="importPopover" class="action-popover hidden">
+              <button type="button" id="importUploadOpt" class="popover-option">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span class="popover-option-text">
+                  <span class="popover-option-title">Fájl feltöltése</span>
+                  <span class="popover-option-sub">Neptun (.xlsx/.csv) vagy mentett (.json)</span>
+                </span>
+              </button>
+              <button type="button" id="importPasteOpt" class="popover-option">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                </svg>
+                <span class="popover-option-text">
+                  <span class="popover-option-title">Bemásolás vágólapról</span>
+                  <span class="popover-option-sub">Korábban kimásolt JSON betöltése</span>
+                </span>
+              </button>
+            </div>
+          </div>
           <span class="info-tooltip-wrap">
             <a href="sugo.html" rel="noopener noreferrer" class="info-icon import-info-icon" aria-label="Neptun exportálási súgó megnyitása">i</a>
             <span class="info-tooltip-box tooltip-bottom">
@@ -1073,6 +1264,13 @@
         <span id="tabsEmptyHint" class="tabs-empty-hint hidden">Még nincs félév rögzítve – importálj Neptun táblázatot vagy hozz létre új félévet (+).</span>
       </div>
       <div class="tab-actions">
+        <!-- Automatikus sorszámozás kapcsoló -->
+        <label class="auto-name-toggle" title="Bekapcsolva a félévek balról jobbra automatikusan 1. félév, 2. félév... nevet kapnak">
+          <input type="checkbox" id="autoNameToggle" />
+          <span class="toggle-track"></span>
+          <span>Auto név</span>
+        </label>
+        <span class="tab-actions-divider"></span>
         <!-- Félév mozgatása balra -->
         <button type="button" id="moveTabLeftBtn" class="icon-action-btn" title="Aktív félév mozgatása balra (korábbra)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -1189,6 +1387,7 @@
       <h3 id="modalTitle" class="modal-title"></h3>
       <p id="modalDesc" class="modal-desc"></p>
       <input type="text" id="modalInput" class="modal-input hidden" />
+      <textarea id="modalTextarea" class="modal-textarea hidden" placeholder='Illeszd be ide a kimásolt JSON tartalmat...'></textarea>
       <div class="modal-actions">
         <button type="button" id="modalCancel" class="btn-modal cancel">Mégse</button>
         <button type="button" id="modalConfirm" class="btn-modal confirm">Rendben</button>
@@ -1203,6 +1402,7 @@
       function createEmptyState() {
         return {
           activeTabId: null,
+          autoNameSemesters: false,
           tabs: []
         };
       }
@@ -1216,7 +1416,11 @@
           if (saved) {
             const parsed = JSON.parse(saved);
             if (parsed && Array.isArray(parsed.tabs)) {
-              return parsed;
+              return {
+                activeTabId: parsed.activeTabId || null,
+                autoNameSemesters: Boolean(parsed.autoNameSemesters),
+                tabs: parsed.tabs
+              };
             }
           }
         } catch (err) {
@@ -1247,12 +1451,13 @@
       }
 
       // Egyedi modális ablak
-      function openModal({ title, desc, withInput = false, defaultValue = '', confirmLabel = 'Mentés', isDanger = false }) {
+      function openModal({ title, desc, withInput = false, withTextarea = false, defaultValue = '', confirmLabel = 'Mentés', isDanger = false }) {
         return new Promise((resolve) => {
           const backdrop = document.getElementById('modalBackdrop');
           const mTitle = document.getElementById('modalTitle');
           const mDesc = document.getElementById('modalDesc');
           const mInput = document.getElementById('modalInput');
+          const mTextarea = document.getElementById('modalTextarea');
           const mCancel = document.getElementById('modalCancel');
           const mConfirm = document.getElementById('modalConfirm');
 
@@ -1269,11 +1474,23 @@
             mInput.value = '';
           }
 
+          if (withTextarea) {
+            mTextarea.classList.remove('hidden');
+            mTextarea.value = defaultValue;
+          } else {
+            mTextarea.classList.add('hidden');
+            mTextarea.value = '';
+          }
+
           backdrop.classList.remove('hidden');
           if (withInput) {
             setTimeout(() => {
               mInput.focus();
               mInput.select();
+            }, 20);
+          } else if (withTextarea) {
+            setTimeout(() => {
+              mTextarea.focus();
             }, 20);
           }
 
@@ -1282,13 +1499,21 @@
             mConfirm.onclick = null;
             mCancel.onclick = null;
             mInput.onkeydown = null;
+            mTextarea.onkeydown = null;
             resolve(val);
           };
 
-          mConfirm.onclick = () => finish(withInput ? mInput.value.trim() : true);
+          mConfirm.onclick = () => {
+            if (withTextarea) return finish(mTextarea.value.trim());
+            if (withInput) return finish(mInput.value.trim());
+            return finish(true);
+          };
           mCancel.onclick = () => finish(null);
           mInput.onkeydown = (e) => {
             if (e.key === 'Enter') finish(mInput.value.trim());
+            if (e.key === 'Escape') finish(null);
+          };
+          mTextarea.onkeydown = (e) => {
             if (e.key === 'Escape') finish(null);
           };
         });
@@ -1342,6 +1567,13 @@
         return list;
       }
 
+      function applyAutoSemesterNames() {
+        if (!state.autoNameSemesters) return;
+        state.tabs.forEach((tab, index) => {
+          tab.name = `${index + 1}. félév`;
+        });
+      }
+
       function render() {
         if (state.tabs.length === 0) {
           state.activeTabId = null;
@@ -1349,6 +1581,7 @@
           state.activeTabId = state.tabs[0].id;
         }
 
+        applyAutoSemesterNames();
         renderSummary();
         renderTabs();
         renderSubjects();
@@ -1503,9 +1736,15 @@
 
         const activeIdx = state.tabs.findIndex((t) => t.id === state.activeTabId);
         const isAllOrEmpty = !hasTabs || state.activeTabId === 'all' || activeIdx === -1;
+        const autoNameToggle = document.getElementById('autoNameToggle');
+        const renameBtn = document.getElementById('renameTabBtn');
+
+        autoNameToggle.checked = Boolean(state.autoNameSemesters);
+        renameBtn.classList.toggle('hidden', Boolean(state.autoNameSemesters));
+
         document.getElementById('moveTabLeftBtn').disabled = isAllOrEmpty || activeIdx <= 0;
         document.getElementById('moveTabRightBtn').disabled = isAllOrEmpty || activeIdx >= state.tabs.length - 1;
-        document.getElementById('renameTabBtn').disabled = isAllOrEmpty;
+        renameBtn.disabled = isAllOrEmpty;
         document.getElementById('deleteTabBtn').disabled = isAllOrEmpty;
         document.getElementById('exportBtn').disabled = !hasTabs;
         document.getElementById('resetBtn').classList.toggle('hidden', !hasTabs);
@@ -1738,6 +1977,18 @@
 
       // Félév fül gombok (+, átnevezés, törlés)
       async function promptAddSemester() {
+        if (state.autoNameSemesters) {
+          const newTab = {
+            id: 'tab-' + Date.now(),
+            name: `${state.tabs.length + 1}. félév`,
+            subjects: []
+          };
+          state.tabs.push(newTab);
+          state.activeTabId = newTab.id;
+          render();
+          return;
+        }
+
         const name = await openModal({
           title: 'Új félév hozzáadása',
           desc: 'Add meg az új félév nevét (pl. 1. félév):',
@@ -1752,6 +2003,11 @@
           render();
         }
       }
+
+      document.getElementById('autoNameToggle').onchange = (e) => {
+        state.autoNameSemesters = e.target.checked;
+        render();
+      };
 
       document.getElementById('addTabBtn').onclick = promptAddSemester;
       document.getElementById('emptyCreateSemBtn').onclick = promptAddSemester;
@@ -1823,23 +2079,55 @@
       };
 
       /**
-       * EXPORTÁLÁS ÉS IMPORTÁLÁS (.JSON MENTÉS + .XLSX/.CSV NEPTUN TÁBLÁZAT)
+       * EXPORTÁLÁS ÉS IMPORTÁLÁS (.JSON MENTÉS / VÁGÓLAP + .XLSX/.CSV NEPTUN TÁBLÁZAT)
        */
-      document.getElementById('exportBtn').onclick = () => {
-        if (!state.tabs || state.tabs.length === 0) {
-          showToast('Nincs exportálható félév rögzítve.', true);
-          return;
-        }
+      const exportPopover = document.getElementById('exportPopover');
+      const importPopover = document.getElementById('importPopover');
 
+      function closeActionPopovers() {
+        exportPopover.classList.add('hidden');
+        importPopover.classList.add('hidden');
+      }
+
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('exportMenuWrap').contains(e.target)) {
+          exportPopover.classList.add('hidden');
+        }
+        if (!document.getElementById('importMenuWrap').contains(e.target)) {
+          importPopover.classList.add('hidden');
+        }
+      });
+
+      function buildExportJsonString() {
         const payload = {
           app: 'atlag-kalkulator',
           version: 1,
           exportedAt: new Date().toISOString(),
           activeTabId: state.activeTabId,
+          autoNameSemesters: Boolean(state.autoNameSemesters),
           tabs: state.tabs
         };
+        return JSON.stringify(payload, null, 2);
+      }
 
-        const jsonStr = JSON.stringify(payload, null, 2);
+      document.getElementById('exportBtn').onclick = (e) => {
+        e.stopPropagation();
+        if (!state.tabs || state.tabs.length === 0) {
+          showToast('Nincs exportálható félév rögzítve.', true);
+          return;
+        }
+        importPopover.classList.add('hidden');
+        exportPopover.classList.toggle('hidden');
+      };
+
+      document.getElementById('exportDownloadOpt').onclick = () => {
+        closeActionPopovers();
+        if (!state.tabs || state.tabs.length === 0) {
+          showToast('Nincs exportálható félév rögzítve.', true);
+          return;
+        }
+
+        const jsonStr = buildExportJsonString();
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
 
@@ -1855,13 +2143,147 @@
         showToast(`Sikeres exportálás! (${state.tabs.length} félév elmentve a fájlba.)`, false);
       };
 
+      document.getElementById('exportCopyOpt').onclick = async () => {
+        closeActionPopovers();
+        if (!state.tabs || state.tabs.length === 0) {
+          showToast('Nincs másolható félév rögzítve.', true);
+          return;
+        }
+
+        const jsonStr = buildExportJsonString();
+        try {
+          await navigator.clipboard.writeText(jsonStr);
+          showToast(`Vágólapra másolva! (${state.tabs.length} félév JSON adata készen áll a beillesztésre.)`, false);
+        } catch (err) {
+          await openModal({
+            title: 'JSON adat másolása',
+            desc: 'A böngésző blokkolta az automatikus vágólap-hozzáférést. Másold ki innen kézzel (Ctrl+C):',
+            withTextarea: true,
+            defaultValue: jsonStr,
+            confirmLabel: 'Bezárás'
+          });
+        }
+      };
+
       const fileInput = document.getElementById('neptunFileInput');
-      const triggerImport = () => {
+      const triggerFileUpload = () => {
+        closeActionPopovers();
         fileInput.value = '';
         fileInput.click();
       };
-      document.getElementById('importBtn').onclick = triggerImport;
-      document.getElementById('emptyImportBtn').onclick = triggerImport;
+
+      document.getElementById('importBtn').onclick = (e) => {
+        e.stopPropagation();
+        exportPopover.classList.add('hidden');
+        importPopover.classList.toggle('hidden');
+      };
+
+      document.getElementById('importUploadOpt').onclick = triggerFileUpload;
+      document.getElementById('emptyImportBtn').onclick = triggerFileUpload;
+
+      async function importFromJsonText(rawText, sourceLabel = 'vágólapról') {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.tabs)) {
+          return false;
+        }
+
+        const validTabs = parsed.tabs
+          .filter((t) => t && typeof t.name === 'string' && Array.isArray(t.subjects))
+          .map((t, idx) => ({
+            id: t.id || ('tab-restored-' + Date.now() + '-' + idx),
+            name: t.name.trim() || `${idx + 1}. félév`,
+            subjects: t.subjects
+              .filter((s) => s && typeof s.name === 'string')
+              .map((s, sIdx) => ({
+                id: s.id || ('subj-restored-' + Date.now() + '-' + idx + '-' + sIdx),
+                name: s.name.trim(),
+                credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
+                grade: s.grade === null || s.grade === undefined ? null : Math.max(1, Math.min(5, Number(s.grade) || 1))
+              }))
+          }));
+
+        if (validTabs.length === 0) {
+          return false;
+        }
+
+        if (state.tabs.length > 0) {
+          const overwrite = await openModal({
+            title: 'Mentés betöltése',
+            desc: `A beolvasott adat (${sourceLabel}) ${validTabs.length} félévet tartalmaz. Felülírjuk a jelenleg rögzített féléveket, vagy hozzáfűzzük őket?`,
+            withInput: false,
+            confirmLabel: 'Felülírás',
+            isDanger: true
+          });
+
+          if (overwrite) {
+            state.tabs = validTabs;
+            state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
+              ? parsed.activeTabId
+              : validTabs[0].id;
+            if (typeof parsed.autoNameSemesters === 'boolean') {
+              state.autoNameSemesters = parsed.autoNameSemesters;
+            }
+          } else {
+            const appended = validTabs.map((t, i) => ({
+              ...t,
+              id: 'tab-imp-' + Date.now() + '-' + i
+            }));
+            state.tabs.push(...appended);
+            state.activeTabId = appended[appended.length - 1].id;
+          }
+        } else {
+          state.tabs = validTabs;
+          state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
+            ? parsed.activeTabId
+            : validTabs[0].id;
+          if (typeof parsed.autoNameSemesters === 'boolean') {
+            state.autoNameSemesters = parsed.autoNameSemesters;
+          }
+        }
+
+        render();
+        showToast(`${validTabs.length} félév sikeresen visszaállítva (${sourceLabel})!`, false);
+        return true;
+      }
+
+      document.getElementById('importPasteOpt').onclick = async () => {
+        closeActionPopovers();
+        let clipboardText = '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            clipboardText = (await navigator.clipboard.readText()).trim();
+          }
+        } catch (err) {
+          // Vágólap olvasási engedély hiányában modális ablakba kérjük a beillesztést
+        }
+
+        if (clipboardText) {
+          try {
+            const ok = await importFromJsonText(clipboardText, 'vágólapról');
+            if (ok) return;
+          } catch (err) {
+            // Ha a vágólapon nem érvényes JSON van, megnyitjuk a kézi beillesztő ablakot
+          }
+        }
+
+        const pasted = await openModal({
+          title: 'JSON adat bemásolása',
+          desc: 'Illeszd be (Ctrl+V) a korábban kimásolt JSON mentést az alábbi mezőbe:',
+          withTextarea: true,
+          defaultValue: clipboardText,
+          confirmLabel: 'Betöltés'
+        });
+
+        if (!pasted) return;
+        try {
+          const ok = await importFromJsonText(pasted, 'bemásolt szövegből');
+          if (!ok) {
+            showToast('A bemásolt szöveg nem érvényes félév-mentés formátum.', true);
+          }
+        } catch (err) {
+          showToast('Hibás JSON formátum! Ellenőrizd, hogy a teljes kimásolt szöveget illesztetted-e be.', true);
+        }
+      };
 
       fileInput.onchange = async (e) => {
         const files = e.target.files ? Array.from(e.target.files) : [];
@@ -1878,63 +2300,10 @@
             // Mentett JSON biztonsági mentés visszaállítása
             if (file.name.toLowerCase().endsWith('.json')) {
               const rawText = await file.text();
-              const parsed = JSON.parse(rawText);
-
-              if (!parsed || !Array.isArray(parsed.tabs)) {
+              const ok = await importFromJsonText(rawText, file.name);
+              if (!ok) {
                 failedFiles.push(file.name);
-                continue;
               }
-
-              const validTabs = parsed.tabs
-                .filter((t) => t && typeof t.name === 'string' && Array.isArray(t.subjects))
-                .map((t, idx) => ({
-                  id: t.id || ('tab-restored-' + Date.now() + '-' + fileIdx + '-' + idx),
-                  name: t.name.trim() || `${idx + 1}. félév`,
-                  subjects: t.subjects
-                    .filter((s) => s && typeof s.name === 'string')
-                    .map((s, sIdx) => ({
-                      id: s.id || ('subj-restored-' + Date.now() + '-' + fileIdx + '-' + idx + '-' + sIdx),
-                      name: s.name.trim(),
-                      credits: Math.max(0, Math.min(30, Number(s.credits) || 0)),
-                      grade: s.grade === null || s.grade === undefined ? null : Math.max(1, Math.min(5, Number(s.grade) || 1))
-                    }))
-                }));
-
-              if (validTabs.length === 0) {
-                failedFiles.push(file.name);
-                continue;
-              }
-
-              if (state.tabs.length > 0) {
-                const overwrite = await openModal({
-                  title: 'Mentés betöltése',
-                  desc: `A(z) „${file.name}” fájl ${validTabs.length} félévet tartalmaz. Felülírjuk a jelenleg rögzített féléveket, vagy hozzáfűzzük őket?`,
-                  withInput: false,
-                  confirmLabel: 'Felülírás',
-                  isDanger: true
-                });
-
-                if (overwrite) {
-                  state.tabs = validTabs;
-                  state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
-                    ? parsed.activeTabId
-                    : validTabs[0].id;
-                } else {
-                  const appended = validTabs.map((t, i) => ({
-                    ...t,
-                    id: 'tab-imp-' + Date.now() + '-' + fileIdx + '-' + i
-                  }));
-                  state.tabs.push(...appended);
-                  state.activeTabId = appended[appended.length - 1].id;
-                }
-              } else {
-                state.tabs = validTabs;
-                state.activeTabId = parsed.activeTabId && validTabs.some((t) => t.id === parsed.activeTabId)
-                  ? parsed.activeTabId
-                  : validTabs[0].id;
-              }
-
-              importedSemestersCount += validTabs.length;
               continue;
             }
 
